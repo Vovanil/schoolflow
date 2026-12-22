@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111126"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<title>SchoolFlow</title>
+<style>
+:root{color-scheme:dark;--bg:#101020;--panel:#1b1a35;--panel2:#242147;--line:#343158;--text:#f0edff;--muted:#aaa6ce;--accent:#8774ed;--accent2:#5e4db6;--good:#59c99a;--bad:#f17c91}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#25204c 0,#101020 55%);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+header{padding:calc(18px + env(safe-area-inset-top)) 18px 14px;display:flex;align-items:center;justify-content:space-between}h1{font-size:25px;margin:0}header p{margin:5px 0 0;color:var(--muted);font-size:13px}.class-pill{background:#302b58;border:1px solid #494276;padding:8px 11px;border-radius:12px;font-weight:700}
+main{padding:0 14px;max-width:760px;margin:auto}.tabs{position:fixed;z-index:5;bottom:0;left:0;right:0;padding:9px 14px calc(9px + env(safe-area-inset-bottom));display:flex;gap:8px;background:#111126ed;backdrop-filter:blur(18px);border-top:1px solid var(--line)}.tabs button{flex:1;background:transparent;color:var(--muted);border:0;padding:10px;border-radius:13px;font-size:14px}.tabs button.active{background:#332d60;color:white;font-weight:700}
+.card{background:linear-gradient(145deg,#211f40,#19182f);border:1px solid var(--line);border-radius:18px;padding:15px;margin:12px 0;box-shadow:0 8px 28px #0002}.card h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:12px}.row{display:flex;gap:9px;align-items:center}.between{justify-content:space-between}.stack{display:grid;gap:9px}.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:12px;color:var(--muted)}input,textarea,select{width:100%;border:1px solid #45416d;background:#111126;color:var(--text);padding:12px;border-radius:12px;font:inherit;outline:none}textarea{min-height:100px;resize:vertical}button{font:inherit;cursor:pointer}.primary,.secondary,.danger{border:0;border-radius:12px;padding:12px 14px;font-weight:700}.primary{background:linear-gradient(135deg,#8975f1,#5d4cb5);color:white}.secondary{background:#302c55;color:#e5e0ff;border:1px solid #494477}.danger{background:#51283b;color:#ffdce4}.btnrow{display:flex;flex-wrap:wrap;gap:8px}.lesson{display:grid;grid-template-columns:30px 1fr auto;gap:9px;align-items:center;padding:10px 0;border-bottom:1px solid #34314e}.lesson:last-child{border:0}.num{width:28px;height:28px;border-radius:9px;background:#37305f;display:grid;place-items:center;font-weight:800;font-size:13px}.lesson strong{display:block}.lesson small{color:var(--muted)}.tag{font-size:11px;background:#332f57;padding:5px 8px;border-radius:8px;color:#d9d3ff}.dayhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.dayhead h3{margin:0;font-size:15px}.empty{padding:20px;text-align:center;color:var(--muted)}.hidden{display:none!important}.notice{padding:10px 12px;border-radius:11px;background:#263e3a;color:#a8f0d2;font-size:13px;margin:9px 0}.warning{background:#493528;color:#ffdfb4}.subject-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.subject{background:#15142a;border:1px solid var(--line);padding:10px;border-radius:12px}.subject input{margin-top:6px;padding:8px}.dayselect{display:flex;gap:6px;overflow:auto;padding-bottom:5px}.dayselect button{white-space:nowrap;border:1px solid var(--line);background:#19182f;color:var(--muted);padding:9px 12px;border-radius:10px}.dayselect button.active{background:#51458f;color:white}.footer-note{font-size:11px;color:var(--muted);line-height:1.45}
+</style></head>
+<body>
+<header><div><h1>SchoolFlow</h1><p>Твоё расписание под контролем</p></div><div class="class-pill" id="classPill">6Г</div></header>
+<main>
+<section id="tab-schedule">
+ <div class="card">
+  <div class="row between"><h2>Быстрое изменение</h2><span class="tag">Текстом</span></div>
+  <div class="field"><label for="command">Напиши, что изменилось</label><textarea id="command" placeholder="Например: сегодня первым уроком математика, физкультуры не будет"></textarea></div>
+  <div class="btnrow"><button class="primary" id="applyCommand">Применить</button><button class="secondary" id="clearCommand">Очистить</button></div>
+  <div id="commandResult" aria-live="polite"></div>
+  <p class="footer-note">Распознаются простые команды на русском: «сегодня/завтра», «первым уроком…», «… не будет». Для сложных изменений используй ручной редактор ниже.</p>
+ </div>
+ <div class="card">
+  <div class="row between"><h2>Расписание</h2><span class="tag" id="dateLabel"></span></div>
+  <div class="dayselect" id="daySelect"></div><div id="dayLessons"></div>
+ </div>
+ <div class="card"><h2>История изменений</h2><div id="history"></div><div class="btnrow"><button class="secondary" id="undo">Отменить последнее</button></div></div>
+</section>
+<section id="tab-editor" class="hidden">
+ <div class="card"><h2>Общие настройки</h2>
+  <div class="field"><label>Название класса</label><input id="className" maxlength="24"></div>
+  <div class="field"><label>Школа (необязательно)</label><input id="schoolName" maxlength="60" placeholder="Название школы"></div>
+  <div class="field"><label>Смена</label><select id="shift"><option value="2">Вторая смена</option><option value="1">Первая смена</option><option value="custom">Свои звонки</option></select></div>
+  <div class="btnrow"><button class="primary" id="saveSettings">Сохранить настройки</button></div>
+ </div>
+ <div class="card"><h2>Полное расписание недели</h2><p class="small muted">Выбери день и редактируй уроки. Формат кабинета и название сохраняются.</p><div class="dayselect" id="editDaySelect"></div><div id="editorLessons"></div><div class="btnrow"><button class="secondary" id="addLesson">+ Добавить урок</button><button class="primary" id="saveDay">Сохранить день</button><button class="danger" id="clearDay">Очистить день</button></div></div>
+ <div class="card"><h2>Предметы</h2><div id="subjects"></div><div class="btnrow"><button class="secondary" id="addSubject">+ Добавить предмет</button><button class="primary" id="saveSubjects">Сохранить предметы</button></div></div>
+ <div class="card"><h2>Время звонков</h2><div id="timesEditor" class="stack"></div><div class="btnrow"><button class="primary" id="saveTimes">Сохранить звонки</button><button class="secondary" id="resetTimes">Стандарт второй смены</button></div></div>
+ <div class="card"><h2>Шаблоны и переносы</h2><div class="field"><label>Сохранить текущее расписание как шаблон</label><input id="templateName" placeholder="Например, обычная неделя"></div><div class="btnrow"><button class="secondary" id="saveTemplate">Сохранить шаблон</button><select id="templates"></select><button class="secondary" id="loadTemplate">Загрузить</button></div><div class="field"><label>Скопировать расписание дня</label><div class="row"><select id="copyFrom"></select><select id="copyTo"></select></div></div><button class="secondary" id="copyDay">Копировать день</button></div>
+ <div class="card"><h2>Выходные и отмена уроков</h2><div class="field"><label>Дата без уроков</label><input type="date" id="offDate"></div><button class="secondary" id="addOff">Отметить выходным</button><div id="offDays" class="small muted"></div></div>
+ <div class="card"><h2>Резервная копия и синхронизация</h2><p class="small muted">Экспортируй JSON и сохрани его в iCloud Drive → Scriptable с именем <b>SchoolFlow.json</b>. Затем Scriptable сможет прочитать эти данные. После изменений экспортируй файл заново.</p><div class="btnrow"><button class="primary" id="export">Экспорт JSON</button><label class="secondary" style="display:inline-flex;align-items:center">Импорт JSON<input type="file" id="import" accept=".json,application/json" hidden></label><button class="danger" id="resetAll">Сбросить всё</button></div><p class="footer-note">Пока это безопасная файловая синхронизация: iOS не разрешает обычной веб-странице незаметно записывать файл в папку Scriptable.</p></div>
+</section>
+</main>
+<nav class="tabs"><button class="active" data-tab="schedule">▦　Расписание</button><button data-tab="editor">⚙　Редактор</button></nav>
+<script>
+const DAYS=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+const TIMES=[['13:20','14:00'],['14:10','14:50'],['15:05','15:45'],['15:55','16:35'],['16:45','17:25'],['17:35','18:15'],['18:20','19:00']];
+const DEFAULT={
+ className:'6Г',schoolName:'',shift:'2',times:structuredClone(TIMES),
+ schedule:{
+  0:[[1,'РОВ','31'],[2,'Биология','48'],[3,'Русский язык','29'],[4,'История','27'],[5,'Математика','28'],[6,'Физкультура','не указан'],[7,'Литература','12']],
+  1:[[1,'Музыка','31'],[2,'Иностранный язык','15, 19'],[3,'Русский язык','29'],[4,'Литература','29'],[5,'Математика','28'],[6,'ИЗО','24']],
+  2:[[1,'Русский язык','29'],[2,'Литература','29'],[3,'Физкультура','не указан'],[4,'Математика','28'],[5,'Труд','9, 11'],[6,'Труд','9, 11']],
+  3:[[1,'История','27'],[2,'ОПД','60'],[3,'География','43'],[4,'Русский язык','29'],[5,'Математика','28'],[6,'Иностранный язык','15, 19'],[7,'РМГ','31']],
+  4:[[1,'Русский язык','29'],[2,'Литература','29'],[3,'Русский язык','29'],[4,'Физкультура','не указан'],[5,'История','27'],[6,'Математика','28']]
+ },
+ subjects:['РОВ','Биология','Русский язык','История','Математика','Физкультура','Литература','Музыка','Иностранный язык','ИЗО','Труд','География','ОПД','РМГ'],
+ overrides:{},offDays:[],templates:{},history:[]
+};
+let data=load(),viewDay=weekdayIndex(new Date()),editDay=weekdayIndex(new Date());
+function load(){try{return {...structuredClone(DEFAULT),...JSON.parse(localStorage.getItem('schoolflow')||'{}')}}catch(e){return structuredClone(DEFAULT)}}
+function persist(){localStorage.setItem('schoolflow',JSON.stringify(data));renderAll()}
+function weekdayIndex(d){let n=d.getDay();return n===0?6:n-1}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function getDay(date){let key=iso(date);if(data.offDays.includes(key))return [];return data.overrides[key]??data.schedule[weekdayIndex(date)]??[]}
+function log(msg,before){data.history.unshift({msg,date:new Date().toLocaleString('ru-RU'),before});data.history=data.history.slice(0,20)}
+function dayButtons(id,selected,cb){document.getElementById(id).innerHTML=DAYS.map((d,i)=>`<button data-day="${i}" class="${i===selected?'active':''}">${d.slice(0,2)}</button>`).join('');document.getElementById(id).querySelectorAll('button').forEach(b=>b.onclick=()=>cb(+b.dataset.day))}
+function renderSchedule(){let today=new Date();document.getElementById('dateLabel').textContent=today.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});dayButtons('daySelect',viewDay,i=>{viewDay=i;renderSchedule()});let date=new Date();date.setDate(date.getDate()+((viewDay-weekdayIndex(date)+7)%7));let lessons=getDay(date);let html=lessons.length?lessons.map((l,i)=>`<div class="lesson"><div class="num">${i+1}</div><div><strong>${esc(l[1])}</strong><small>Кабинет: ${esc(l[2]||'не указан')} · ${esc((data.times[i]||['—','—']).join('–'))}</small></div><span class="tag">${i+1}-й</span></div>`).join(''):'<div class="empty">Уроков нет — выходной или расписание пустое.</div>';document.getElementById('dayLessons').innerHTML=html}
+function renderHistory(){let h=data.history||[];document.getElementById('history').innerHTML=h.length?h.slice(0,5).map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(x.msg)}</b><div class="small muted">${esc(x.date)}</div></div>`).join(''):'<div class="empty">Пока изменений нет.</div>'}
+function renderEditor(){document.getElementById('className').value=data.className;document.getElementById('schoolName').value=data.schoolName||'';document.getElementById('shift').value=data.shift;document.getElementById('classPill').textContent=data.className;dayButtons('editDaySelect',editDay,i=>{editDay=i;renderEditor()});let ls=data.schedule[editDay]||[];document.getElementById('editorLessons').innerHTML=ls.map((l,i)=>lessonForm(l,i)).join('');document.getElementById('editorLessons').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{b.parentElement.remove()});document.getElementById('subjects').innerHTML=data.subjects.map((s,i)=>`<div class="subject"><div class="row between"><b>${esc(s)}</b><button class="danger" data-subremove="${i}" style="padding:5px 8px">×</button></div><input data-sub="${i}" value="${esc(s)}"></div>`).join('');document.querySelectorAll('[data-subremove]').forEach(b=>b.onclick=()=>{data.subjects.splice(+b.dataset.subremove,1);renderEditor()});document.getElementById('timesEditor').innerHTML=data.times.map((t,i)=>`<div class="row"><span class="tag">${i+1}</span><input type="time" data-start="${i}" value="${t[0]}"><input type="time" data-end="${i}" value="${t[1]}"></div>`).join('');let opts=DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('');document.getElementById('copyFrom').innerHTML=opts;document.getElementById('copyTo').innerHTML=opts;document.getElementById('templates').innerHTML=Object.keys(data.templates).map(n=>`<option>${esc(n)}</option>`).join('');document.getElementById('offDays').textContent=data.offDays.length?'Выходные: '+data.offDays.join(', '):'Нет дополнительных выходных'}
+function lessonForm(l,i){return `<div class="subject lesson-edit" style="margin:7px 0"><div class="row"><span class="tag">${i+1}</span><select data-name>${data.subjects.map(s=>`<option ${s===l[1]?'selected':''}>${esc(s)}</option>`).join('')}<option ${!data.subjects.includes(l[1])?'selected':''}>${esc(l[1])}</option></select><button class="danger" data-remove style="padding:8px">×</button></div><div class="field"><label>Кабинет</label><input data-room value="${esc(l[2])}" placeholder="Кабинет"></div></div>`}
+function collectDay(){return [...document.querySelectorAll('#editorLessons .lesson-edit')].map((el,i)=>[i+1,el.querySelector('[data-name]').value,el.querySelector('[data-room]').value])}
+function renderAll(){renderSchedule();renderHistory();renderEditor()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('tab-schedule').classList.toggle('hidden',b.dataset.tab!=='schedule');document.getElementById('tab-editor').classList.toggle('hidden',b.dataset.tab!=='editor')});
+document.getElementById('applyCommand').onclick=()=>{let raw=document.getElementById('command').value.trim();if(!raw)return;let d=new Date();if(/завтра/i.test(raw))d.setDate(d.getDate()+1);let key=iso(d),arr=structuredClone(getDay(d));let before=structuredClone(data);let changed=false;let match=raw.match(/(?:первым уроком|первым будет|первый урок\s*[-—:]?)\s*([^,.]+)|(?:первым\s+)([А-Яа-яЁё -]+)/i);let subject=(match?.[1]||match?.[2]||'').trim();if(subject){let idx=arr.findIndex(x=>x[1].toLowerCase()===subject.toLowerCase());if(idx>=0){let item=arr.splice(idx,1)[0];arr.unshift(item);changed=true}else if(data.subjects.some(s=>s.toLowerCase()===subject.toLowerCase())){arr.unshift([1,subject,'не указан']);changed=true}else{document.getElementById('commandResult').innerHTML='<div class="notice warning">Не понял название предмета. Добавь его во вкладке «Редактор» или используй ручное редактирование.</div>';return}}
+let absent=raw.match(/(?:^|[, ]+)([^,.]+?)\s+не будет/i);if(absent){let s=absent[1].replace(/сегодня|завтра/ig,'').trim();let n=arr.length;arr=arr.filter(x=>x[1].toLowerCase()!==s.toLowerCase());changed=changed||arr.length!==n}
+if(!changed){document.getElementById('commandResult').innerHTML='<div class="notice warning">Команда пока не распознана. Попробуй «сегодня первым уроком математика» или отредактируй день вручную.</div>';return}
+log('Изменено расписание: '+(d.toLocaleDateString('ru-RU')),before);data.overrides[key]=arr.map((x,i)=>[i+1,x[1],x[2]]);persist();document.getElementById('commandResult').innerHTML='<div class="notice">Изменения сохранены. Не забудь экспортировать JSON для Scriptable.</div>';document.getElementById('command').value='';viewDay=weekdayIndex(d);renderSchedule()};
+document.getElementById('clearCommand').onclick=()=>document.getElementById('command').value='';
+document.getElementById('saveSettings').onclick=()=>{let before=structuredClone(data);log('Изменены настройки класса',before);data.className=document.getElementById('className').value.trim()||'Мой класс';data.schoolName=document.getElementById('schoolName').value.trim();data.shift=document.getElementById('shift').value;persist()};
+document.getElementById('addLesson').onclick=()=>{let el=document.getElementById('editorLessons');el.insertAdjacentHTML('beforeend',lessonForm([el.children.length+1,data.subjects[0]||'Новый предмет','не указан'],el.children.length));el.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>b.parentElement.remove())};
+document.getElementById('saveDay').onclick=()=>{let before=structuredClone(data);log('Изменено расписание: '+DAYS[editDay],before);data.schedule[editDay]=collectDay();persist()};
+document.getElementById('clearDay').onclick=()=>{let before=structuredClone(data);log('Очищен день: '+DAYS[editDay],before);data.schedule[editDay]=[];persist()};
+document.getElementById('addSubject').onclick=()=>{let s=prompt('Название нового предмета');if(s&&s.trim()){data.subjects.push(s.trim());renderEditor()}};
+document.getElementById('saveSubjects').onclick=()=>{data.subjects=[...document.querySelectorAll('[data-sub]')].map(x=>x.value.trim()).filter(Boolean);persist()};
+document.getElementById('saveTimes').onclick=()=>{let before=structuredClone(data);log('Изменено время звонков',before);data.times=data.times.map((t,i)=>[document.querySelector(`[data-start="${i}"]`).value,document.querySelector(`[data-end="${i}"]`).value]);persist()};
+document.getElementById('resetTimes').onclick=()=>{data.times=structuredClone(TIMES);persist()};
+document.getElementById('saveTemplate').onclick=()=>{let n=document.getElementById('templateName').value.trim();if(!n)return alert('Введи название шаблона');data.templates[n]=structuredClone(data.schedule);persist()};
+document.getElementById('loadTemplate').onclick=()=>{let n=document.getElementById('templates').value;if(data.templates[n]){let before=structuredClone(data);log('Загружен шаблон: '+n,before);data.schedule=structuredClone(data.templates[n]);persist()}};
+document.getElementById('copyDay').onclick=()=>{let a=+document.getElementById('copyFrom').value,b=+document.getElementById('copyTo').value;let before=structuredClone(data);log(`Скопирован ${DAYS[a]} → ${DAYS[b]}`,before);data.schedule[b]=structuredClone(data.schedule[a]||[]);persist()};
+document.getElementById('addOff').onclick=()=>{let d=document.getElementById('offDate').value;if(!d)return;let before=structuredClone(data);log('Добавлен выходной: '+d,before);if(!data.offDays.includes(d))data.offDays.push(d);persist()};
+document.getElementById('undo').onclick=()=>{let h=data.history.shift();if(!h?.before)return;data=h.before;persist()};
+document.getElementById('export').onclick=()=>{let blob=new Blob([JSON.stringify({...data,version:1,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='SchoolFlow.json';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('import').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let x=JSON.parse(await f.text());if(!x.schedule||!x.times)throw Error();data={...structuredClone(DEFAULT),...x};persist();alert('Расписание импортировано')}catch(err){alert('Не удалось прочитать файл SchoolFlow.json')}};
+document.getElementById('resetAll').onclick=()=>{if(confirm('Сбросить все настройки и вернуть исходное расписание 6Г?')){data=structuredClone(DEFAULT);persist()}};
+renderAll();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>

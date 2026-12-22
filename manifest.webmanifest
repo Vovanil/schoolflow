@@ -1,0 +1,10 @@
+{
+  "name": "SchoolFlow — Расписание",
+  "short_name": "SchoolFlow",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101020",
+  "theme_color": "#111126",
+  "lang": "ru",
+  "icons": []
+}
